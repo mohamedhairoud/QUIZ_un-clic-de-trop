@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz – Un clic de trop ?</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f4;--card:#fff;--ink:#0f2b33;--line:#b9cbd0;--go:#0b6b63;--on:#fff;--bad:#a3341f}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1d22;--card:#152a31;--ink:#e8f1f2;--line:#3a565e;--go:#5fd1c2;--on:#07201c;--bad:#ff9c87}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1.05rem/1.55 "Atkinson Hyperlegible",Verdana,sans-serif}
+main{max-width:42rem;margin:auto;padding:1.5rem 1rem 3rem}
+h1{font-size:2rem;line-height:1.15;margin:0 0 .5rem}
+fieldset{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:1rem 0;padding:1rem;min-width:0}
+legend{font-weight:700;float:left;width:100%;margin-bottom:.5rem}legend+*{clear:both}
+label{display:flex;gap:.6rem;padding:.45rem 0;cursor:pointer;overflow-wrap:anywhere}
+input[type=text]{font:inherit;padding:.5rem;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+button{font:inherit;font-weight:700;background:var(--go);color:var(--on);border:0;border-radius:8px;padding:.75rem 1.25rem;margin:.25rem .5rem .25rem 0;cursor:pointer}
+.ok{color:var(--go);font-weight:700}.no{color:var(--bad);font-weight:700}#res{margin-top:1.5rem}
+</style></head><body><main>
+<h1>Un clic de trop ?</h1>
+<p>Cinq questions, avant puis après l’atelier. Écrivez votre nom, votre prénom et votre numéro dans la classe. Cette page n’envoie et n’enregistre aucune réponse.</p>
+<form id="f">
+<fieldset><legend>Nom et prénom</legend><input type="text" id="nom" required aria-label="Nom et prénom" autocomplete="name"></fieldset>
+<fieldset><legend>Numéro dans la classe</legend><input type="text" id="numero" required aria-label="Numéro dans la classe" inputmode="numeric" pattern="[0-9]+" title="Chiffres seulement"></fieldset>
+<div id="profil"></div><div id="qs"></div>
+<button type="button" id="voir">Voir mon score</button>
+</form>
+<section id="res" aria-live="polite"></section>
+</main>
+<script>
+// [question, réponses, position de la bonne réponse, explication]
+const Q=[
+["Un message annonce que votre compte sera supprimé dans une heure. Que faites-vous ?",["Je clique pour le sauver","Je vérifie sur le site officiel, en saisissant moi-même l’adresse","Je réponds avec mon mot de passe"],1,"L’urgence pousse à agir sans réfléchir. On vérifie par un chemin que l’on connaît."],
+["Un collègue vous demande par message un code reçu par SMS. Que faites-vous ?",["Je l’appelle au numéro que je connais, sans envoyer le code","J’envoie le code, c’est mon collègue","J’envoie seulement la moitié du code"],0,"Un code de vérification ne se partage pas. Le compte du collègue est peut-être volé."],
+["Quelle adresse appartient au domaine banque.example ?",["banque.example.verif-compte.example","banque-example.example","client.banque.example"],2,"Le domaine se lit à la fin du nom : ici client.banque.example appartient à banque.example."],
+["Un message bien écrit, avec un logo, est-il forcément vrai ?",["Oui, le logo le prouve","Non, un logo et un texte se copient","Oui, s’il n’a aucune faute"],1,"Les fraudeurs peuvent copier un logo et écrire sans faute."],
+["Vous avez saisi votre mot de passe sur une page suspecte. Que faites-vous en premier ?",["Je le change sur le vrai site et je préviens le référent informatique","J’attends pour voir","J’efface l’historique et j’oublie"],0,"Changer vite le mot de passe limite les dégâts. Effacer l’historique ne protège pas."]];
+const $=id=>document.getElementById(id);
+const radios=(name,list)=>list.map((t,i)=>`<label><input type="radio" name="${name}" value="${i}" required><span>${t}</span></label>`).join("");
+const bloc=(titre,name,list)=>`<fieldset id="b-${name}"><legend>${titre}</legend><div>${radios(name,list)}</div></fieldset>`;
+const M=["Avant l’atelier","Après l’atelier"],N=["Primaire","Collège","Secondaire","Université"];
+$("profil").innerHTML=bloc("Moment","moment",M)+bloc("Niveau enseigné","niveau",N);
+$("qs").innerHTML=Q.map((q,i)=>bloc(`${i+1}. ${q[0]}`,"q"+i,q[1])).join("");
+$("voir").addEventListener("click",()=>{ const f=$("f"); if(!f.reportValidity())return; const e={target:f};
+
+  const d=new FormData(e.target),apres=d.get("moment")==="1";
+  let score=0;
+  Q.forEach((q,i)=>{
+    const juste=+d.get("q"+i)===q[2];if(juste)score++;
+    // Pas de correction avant l’atelier, pour ne pas fausser la comparaison.
+    if(apres){const p=document.createElement("p");p.className=juste?"ok":"no";
+      p.textContent=(juste?"Juste. ":"À revoir. Bonne réponse : "+q[1][q[2]]+". ")+q[3];$("b-q"+i).append(p);}
+  });
+  e.target.querySelectorAll("input,#voir").forEach(x=>x.disabled=true);
+  const ligne=[$("nom").value.trim(),"N° "+$("numero").value,M[d.get("moment")],N[d.get("niveau")],score+"/5"].join(" ; ");
+  $("res").innerHTML='<h2></h2><p></p><button type="button" id="copier">Copier mon résultat</button><button type="button" id="nouveau">Nouveau participant</button>';
+  $("res").querySelector("h2").textContent="Votre score : "+score+" sur 5";
+  $("res").querySelector("p").textContent=ligne;
+  $("copier").onclick=()=>navigator.clipboard.writeText(ligne).then(()=>$("copier").textContent="Résultat copié",()=>$("copier").textContent="Copiez la ligne à la main");
+  $("nouveau").onclick=()=>location.reload();
+  $("res").scrollIntoView();
+});
+</script></body></html>
